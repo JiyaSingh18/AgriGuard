@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { analyzeImage, generateTextResponse } from '../utils/gemini';
+import { analyzeImage, generateTextResponse, GeminiNotConfiguredError } from '../utils/gemini';
+import { geminiUnavailableNote, geminiWelcome, hasGeminiApiKey } from '../utils/publicSite';
 import { 
   Send, Image, Bot, Loader2, Calendar, Sparkles, Leaf, Sun, 
   CloudRain, Droplets, Sprout, MessageSquare, FileText, 
@@ -35,6 +36,14 @@ const ChatInterface: React.FC = () => {
     const savedMessages = localStorage.getItem('chatMessages');
     if (savedMessages) {
       return JSON.parse(savedMessages);
+    }
+    const language = (localStorage.getItem('language') as 'en' | 'hi') || 'hi';
+    if (!hasGeminiApiKey()) {
+      return [{
+        type: 'assistant',
+        content: geminiWelcome(language),
+        language
+      }];
     }
     return [{
       type: 'assistant',
@@ -166,10 +175,22 @@ const ChatInterface: React.FC = () => {
       
       setMessages(prev => [...prev, {
         type: 'user',
-        content: currentLanguage === 'hi' ? 'इस छवि का विश्लेषण कर रहा हूं...' : 'Analyzing this image...',
+        content: !hasGeminiApiKey()
+          ? (currentLanguage === 'hi' ? 'छवि अपलोड की गई।' : 'Image uploaded.')
+          : (currentLanguage === 'hi' ? 'इस छवि का विश्लेषण कर रहा हूं...' : 'Analyzing this image...'),
         imageUrl: base64Image,
         language: currentLanguage
       }]);
+
+      if (!hasGeminiApiKey()) {
+        setMessages(prev => [...prev, {
+          type: 'assistant',
+          content: geminiUnavailableNote(currentLanguage),
+          language: currentLanguage
+        }]);
+        setIsLoading(false);
+        return;
+      }
 
       try {
         const languagePrompt = currentLanguage === 'hi' 
@@ -197,7 +218,9 @@ const ChatInterface: React.FC = () => {
         console.error('Error processing image:', error);
         setMessages(prev => [...prev, {
           type: 'assistant',
-          content: currentLanguage === 'hi' 
+          content: error instanceof GeminiNotConfiguredError
+            ? geminiUnavailableNote(currentLanguage)
+            : currentLanguage === 'hi' 
             ? "क्षमा करें, लेकिन मैं आपकी छवि को संसाधित करने में असमर्थ हूं। कृपया पुनः प्रयास करें।"
             : "Sorry, I couldn't process your image. Please try again.",
           language: currentLanguage
@@ -387,6 +410,16 @@ const ChatInterface: React.FC = () => {
       language: currentLanguage
     }]);
 
+    if (!hasGeminiApiKey()) {
+      setMessages(prev => [...prev, {
+        type: 'assistant',
+        content: geminiUnavailableNote(currentLanguage),
+        language: currentLanguage
+      }]);
+      setIsLoading(false);
+      return;
+    }
+
     try {
       // Get the last few messages for context
       const recentMessages = messages.slice(-5).map(msg => ({
@@ -421,7 +454,9 @@ const ChatInterface: React.FC = () => {
       console.error('Error processing text:', error);
       setMessages(prev => [...prev, {
         type: 'assistant',
-        content: currentLanguage === 'hi' 
+        content: error instanceof GeminiNotConfiguredError
+          ? geminiUnavailableNote(currentLanguage)
+          : currentLanguage === 'hi' 
           ? "क्षमा करें, लेकिन मैं अभी आपके अनुरोध को संसाधित करने में असमर्थ हूं। कृपया कुछ समय बाद पुनः प्रयास करें।"
           : "I apologize, but I'm having trouble processing your request right now. Please try again in a moment.",
         language: currentLanguage
@@ -585,6 +620,12 @@ const ChatInterface: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {!hasGeminiApiKey() && (
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+          {geminiUnavailableNote(currentLanguage)}
+        </div>
+      )}
       
       {showHistory && (
         <div className="mb-4 p-4 bg-white rounded-lg shadow-md">

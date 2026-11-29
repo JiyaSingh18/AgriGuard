@@ -6,6 +6,9 @@ import ChatInterface from './components/ChatInterface';
 import Scheduler from './components/Scheduler';
 import ExpenseTracker from './components/ExpenseTracker';
 import { themes } from './utils/themes';
+import { hasGeminiApiKey } from './utils/publicSite';
+
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'scheduler'>('chat');
@@ -17,7 +20,7 @@ function App() {
   }, [theme]);
 
   return (
-    <Router>
+    <Router basename={routerBasename}>
       <div className={`${themes[theme].bg} min-h-screen transition-colors duration-500`}>
         <Toaster position="top-right" />
         <header className={`${themes[theme].header} backdrop-blur-sm shadow-lg sticky top-0 z-50`}>
@@ -118,7 +121,7 @@ function App() {
               <div className="flex items-center space-x-2">
                 <div className={`px-3 py-1 rounded-full ${themes[theme].button} text-xs flex items-center space-x-1`}>
                   <Cpu className="w-3 h-3" />
-                  <span>Powered by Gemini AI</span>
+                  <span>{hasGeminiApiKey() ? 'Powered by Gemini AI' : 'Gemini chat unavailable'}</span>
                 </div>
               </div>
             </div>

@@ -1,6 +1,14 @@
+function readBuildEnv(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+// Empty when the Pages build does not provide a key. Never hard-code a key here.
+const geminiApiKey = readBuildEnv(import.meta.env.VITE_GEMINI_API_KEY);
+const openWeatherApiKey = readBuildEnv(import.meta.env.VITE_OPENWEATHER_API_KEY);
+
 export const config = {
-  GEMINI_API_KEY: import.meta.env.VITE_GEMINI_API_KEY || '',
-  OPENWEATHER_API_KEY: import.meta.env.VITE_OPENWEATHER_API_KEY || '',
+  GEMINI_API_KEY: geminiApiKey,
+  OPENWEATHER_API_KEY: openWeatherApiKey,
   WEATHER_API_URL: 'https://api.openweathermap.org/data/2.5/weather',
   AGRICULTURE_EXPERT_PROMPT: `You are an agricultural expert AI assistant. Follow these guidelines strictly:
 

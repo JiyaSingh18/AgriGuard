@@ -1,0 +1,60 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agriguard-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Blank on purpose. Do not map repository secrets into these variables.
+    # A non-empty value would be embedded in the public JavaScript bundle.
+    env:
+      VITE_GEMINI_API_KEY: ""
+      VITE_OPENWEATHER_API_KEY: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: project/package-lock.json
+
+      - name: Install dependencies
+        working-directory: project
+        run: npm ci
+
+      - name: Build
+        working-directory: project
+        run: npm run build
+
+      - name: Check Pages output
+        run: |
+          test -f project/dist/index.html
+          test -f project/dist/404.html
+          cmp -s project/dist/index.html project/dist/404.html
+          grep -q '/AgriGuard/assets/' project/dist/index.html
+          if grep -R -n -E 'AIza[0-9A-Za-z_-]{10,}' project/dist; then
+            echo "Refusing to publish a bundle that contains a Gemini API key."
+            exit 1
+          fi
+
+      - name: Deploy dist to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./project/dist
+          publish_branch: gh-pages
+          enable_jekyll: false
