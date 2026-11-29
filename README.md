@@ -1,5 +1,7 @@
 # AgriGuard - Agricultural AI Assistant
 
+The public site is the static client at `https://jiyasingh18.github.io/AgriGuard/`. GitHub Actions publishes `project/dist` to the `gh-pages` branch when `main` is updated. That build does not include a Gemini or OpenWeather API key. Chat and live weather show a short notice instead of calling those services. The scheduler and expense tracker run in the browser. In the repository settings, GitHub Pages should use the `gh-pages` branch and the `/` folder. Pages is not enabled until that branch exists.
+
 An advanced agricultural AI assistant using a RAG (Retrieval-Augmented Generation) system with Vectara vector database. This system provides intelligent agricultural advice by combining knowledge from various sources including crop-specific information, pest and disease databases, weather patterns, and market data.
 
 ## 🌟 Features

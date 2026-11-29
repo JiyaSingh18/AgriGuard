@@ -4,10 +4,11 @@ import {
   Calendar, CheckCircle, AlertCircle, Clock, ChevronLeft, ChevronRight, 
   Sun, Droplets, Sprout, CloudRain, Leaf, Clock4, Filter, Search, 
   PlusCircle, Trash2, Edit2, Bell, BellOff, CalendarCheck, CalendarX,
-  BarChart2, TrendingUp, CloudSun, CloudMoon, Wind, Thermometer, Languages
+  BarChart2, TrendingUp, CloudSun, Languages
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { themes } from '../utils/themes';
+import { weatherUnavailableNote } from '../utils/publicSite';
 
 interface Task {
   id: string;
@@ -101,12 +102,7 @@ const Scheduler: React.FC = () => {
       id: Date.now().toString(),
       ...newTask,
       date: selectedDate,
-      completed: false,
-      weather: {
-        temperature: Math.floor(Math.random() * 30) + 10,
-        condition: ['Sunny', 'Cloudy', 'Rainy', 'Partly Cloudy'][Math.floor(Math.random() * 4)],
-        humidity: Math.floor(Math.random() * 50) + 30
-      }
+      completed: false
     };
 
     // If frequency is set to monthly, create tasks for the entire month
@@ -214,21 +210,6 @@ const Scheduler: React.FC = () => {
     }
   };
 
-  const getWeatherIcon = (condition: string) => {
-    switch (condition.toLowerCase()) {
-      case 'sunny':
-        return <Sun className="w-4 h-4 text-yellow-500" />;
-      case 'cloudy':
-        return <CloudMoon className="w-4 h-4 text-gray-500" />;
-      case 'rainy':
-        return <CloudRain className="w-4 h-4 text-blue-500" />;
-      case 'partly cloudy':
-        return <CloudSun className="w-4 h-4 text-gray-400" />;
-      default:
-        return <Wind className="w-4 h-4 text-gray-400" />;
-    }
-  };
-
   const filteredTasks = tasks
     .filter(task => {
       const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -310,12 +291,7 @@ const Scheduler: React.FC = () => {
       description,
       completed: false,
       priority,
-      reminder: true,
-      weather: {
-        temperature: Math.floor(Math.random() * 30) + 10,
-        condition: ['Sunny', 'Cloudy', 'Rainy', 'Partly Cloudy'][Math.floor(Math.random() * 4)],
-        humidity: Math.floor(Math.random() * 50) + 30
-      }
+      reminder: true
     }));
 
     setTasks(prev => [...prev, ...newTasks]);
@@ -382,6 +358,7 @@ const Scheduler: React.FC = () => {
           <button
             onClick={() => setShowWeather(!showWeather)}
             className="p-2 rounded-full bg-green-100 text-green-600 hover:bg-green-200 transition-colors"
+            title={weatherUnavailableNote(currentLanguage)}
           >
             {showWeather ? <CloudSun className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
           </button>
@@ -407,6 +384,12 @@ const Scheduler: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {showWeather && (
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+          {weatherUnavailableNote(currentLanguage)}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Add New Task Section */}
@@ -723,22 +706,6 @@ const Scheduler: React.FC = () => {
                   <Clock className="w-4 h-4 ml-2" />
                   <span className="text-sm text-gray-600 opacity-80">{task.time}</span>
                 </div>
-                {showWeather && task.weather && (
-                  <div className="mt-2 flex items-center space-x-4 text-sm">
-                    <div className="flex items-center space-x-1">
-                      <Thermometer className="w-4 h-4 text-red-500" />
-                      <span className="text-sm text-gray-600 opacity-80">{task.weather.temperature}°C</span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      {getWeatherIcon(task.weather.condition)}
-                      <span className="text-sm text-gray-600 opacity-80">{task.weather.condition}</span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      <Droplets className="w-4 h-4 text-blue-500" />
-                      <span className="text-sm text-gray-600 opacity-80">{task.weather.humidity}%</span>
-                    </div>
-                  </div>
-                )}
                 {task.description && (
                   <p className="mt-2 text-sm text-gray-600 opacity-80">{task.description}</p>
                 )}
